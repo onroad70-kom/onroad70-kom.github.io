@@ -98,6 +98,8 @@ h2{font:600 26px/1.1 var(--f-display);text-transform:uppercase;margin:0;letter-s
 .tcard:hover,.mcard:hover,.opt:hover{border-color:var(--steel)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .sub{font:600 13px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+.mgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:18px 0 8px}.mgh h3.grp{margin:0}.mgh>span{font-size:13px;color:var(--muted)}.mgh .count{color:var(--muted);font-weight:400}
+.mfilt{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.mf{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;color:inherit}.mf span{color:var(--muted);margin-left:4px}.mf[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--amber)}.mfh{margin:0 0 4px;font-size:13px}
 .models{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .mcard{padding:12px 14px;display:grid;gap:4px}
 .mcard .code{font:700 24px/1 var(--f-display);letter-spacing:.02em}
@@ -842,8 +844,9 @@ function renderSteps(){
   $('#steps').innerHTML=STEPS.map((s,i)=>(i===2&&isMcc()?'Einsatz & Material':i===2&&isDump()?'Einsatz & Fahrweg':s)).map((s,i)=>`<button type="button" data-go="${i}" ${i===S.step?'aria-current="step"':''} class="${i<S.step?'done':''}" ${i>0&&!S.model?'disabled':''}><span class="n">${i+1}</span>${s}</button>`).join('');
   $('#sheetStep').textContent=`Schritt ${S.step+1} von ${STEPS.length}`;
 }
-function selCount(L){const n=L.filter(o=>S.equip.has(o.id)).length;return n?`<b>${n}</b> Werksoption${n>1?'en':''} gewählt`:'Noch keine Werksoption gewählt';}
-function updEquipCounts(){document.querySelectorAll('details.og').forEach(d=>{const xs=[...d.querySelectorAll('input[data-set="equip"]')],n=xs.filter(i=>i.checked).length;d.querySelector('[data-cnt]').innerHTML=(n?`<b>${n} gewählt</b> · `:'')+xs.length+(xs.length>1?' Optionen':' Option');});const s=document.getElementById('eqSel');if(s){const n=document.querySelectorAll('details.og input:checked').length;s.innerHTML=n?`<b>${n}</b> Werksoption${n>1?'en':''} gewählt`:'Noch keine Werksoption gewählt';}}
+const OW=()=>isMcc()?'Option':'Werksoption';
+function selCount(L){const n=L.filter(o=>S.equip.has(o.id)).length;return n?`<b>${n}</b> ${OW()}${n>1?'en':''} gewählt`:`Noch keine ${OW()} gewählt`;}
+function updEquipCounts(){document.querySelectorAll('details.og').forEach(d=>{const xs=[...d.querySelectorAll('input[data-set="equip"]')],n=xs.filter(i=>i.checked).length;d.querySelector('[data-cnt]').innerHTML=(n?`<b>${n} gewählt</b> · `:'')+xs.length+(xs.length>1?' Optionen':' Option');});const s=document.getElementById('eqSel');if(s){const n=document.querySelectorAll('details.og input:checked').length;s.innerHTML=n?`<b>${n}</b> ${OW()}${n>1?'en':''} gewählt`:`Noch keine ${OW()} gewählt`;}}
 function attachGroups(){const L=avail(ATTACH);return AGRP.map(g=>{const xs=L.filter(o=>o.g===g);return xs.length?`<h3 class="grp">${g}</h3><div class="opts">${xs.map(o=>chk(o,S.attach,'attach')).join('')}</div>`:''}).join('');}
 function recBox(){const z=zus(),it=[];
   if(z.i)it.push(['Hydraulikhammer','Indeco '+z.i+(z.t?' oder Tecna '+z.t:'')]);
@@ -857,8 +860,33 @@ function optGrid(list,set,name,pre){
   return `<div class="opts">${a.map(o=>chk(o,set,name)).join('')}</div>`;
 }
 function grouped(items,render){const g={};items.forEach(x=>{(g[x.cat]=g[x.cat]||[]).push(x)});return FOPT.cats.filter(c=>g[c]).map(c=>render(c,g[c])).join('');}
+
+/* McCloskey-Ausstattung in Gruppen, aufklappbar wie die Komatsu-Werksoptionen */
+const MEG=[['Aufgabe & Vorsieb',['mpre','mmulch']],['Trennen & Austragen',['mmag','mside']],['Antrieb & Steuerung',['mdual','mremote','mtele']],['Staub, Umwelt & Licht',['mdust','bio','led']],['Wartung',['lube']]];
+function mccEquip(){
+  const L=avail(EQUIP),used=new Set();let first=true;
+  const groups=MEG.map(([g,ids])=>{const xs=L.filter(o=>ids.includes(o.id));xs.forEach(o=>used.add(o.id));return [g,xs];});
+  const rest=L.filter(o=>!used.has(o.id));if(rest.length)groups.push(['Weitere Optionen',rest]);
+  return `<div class="ohead"><div class="sub">Optionen <span class="count">(${L.length})</span></div><div class="otools"><span id="eqSel">${selCount(L)}</span><button type="button" class="lnk" id="openAll">Alle aufklappen</button><button type="button" class="lnk" id="closeAll">Alle zuklappen</button></div></div>
+  <p class="hint ohint">Tippen Sie auf eine Gruppe, um ihre Optionen zu sehen.</p>`+groups.filter(([,xs])=>xs.length).map(([g,xs])=>{const n=xs.filter(o=>S.equip.has(o.id)).length,op=true;
+    return `<details class="og" data-g="${esc(g)}" ${op?'open':''}><summary><span class="ogt">${g}</span><span class="ogc" data-cnt>${n?`<b>${n} gewählt</b> · `:''}${xs.length} Option${xs.length>1?'en':''}</span></summary><div class="opts compact">${xs.map(o=>chk(o,S.equip,'equip')).join('')}</div></details>`;}).join('');
+}
 function navRow(nextLabel='Weiter'){
   return `<div class="navrow">${S.step>0?'<button class="btn" type="button" data-go="'+(S.step-1)+'">Zurück</button>':'<span></span>'}${S.step<4?`<button class="btn primary" type="button" data-go="${S.step+1}" ${!S.model?'disabled':''}>${nextLabel}</button>`:''}</div>`;
+}
+
+/* Modellauswahl: McCloskey nach Baureihe gruppiert, Brecher filterbar nach Rückführsieb */
+const MGI={'Kompakt':'Leicht zu transportieren, schnell aufgebaut: Recycling und kleinere Baustellen','Standard':'Die Allrounder für Gestein, Beton und Recycling','Heavy Duty':'Für Hartgestein, Steinbruch und schweren Dauereinsatz','Elektro':'Elektrisch angetrieben: weniger Diesel, leiser, für Netz oder Generator','R-Serie':'Grobsiebe für Bauschutt, Mutterboden, Lehm und Gestein','S-Serie':'Klassiersiebe für mehrere saubere Fraktionen','Raupe':'Selbstfahrend auf Raupen, für hohe Halden','Rad':'Radmobil, schnell auf dem Platz umgesetzt','Bunker':'Mit Aufgabebunker, direkt vom Radlader oder Bagger beschickt'};
+const mcard=md=>`<button type="button" class="mcard" data-model="${md.code}" aria-pressed="${md.code===S.model}"><span class="mwrap"><img class="mimg" onerror="this.hidden=true" src="${imgOf(md)}" alt="${brand()} ${md.code}" loading="lazy" width="800" height="648">${md.tag?`<span class="tag">${md.tag}</span>`:''}<span class="bar"></span></span><span class="code">${md.code}</span><span class="cls">${esc(clsOf(md))}${md.p?' · '+esc(md.p):''}</span><span class="use">${esc(md.use)}</span>${md.code===S.model?'<span class="mgo" data-go="1">Weiter mit diesem Modell →</span>':''}</button>`;
+const mgOf=md=>md.el?'Elektro':(md.tag||'').split(' · ')[0].replace('Neu 2026','Heavy Duty');
+function modelGrid(){
+  const ms=type().models;
+  if(!isMcc())return `<div class="models">${ms.map(mcard).join('')}</div>`;
+  const hasR=ms.some(m=>m.r)&&ms.some(m=>!m.r),rf=hasR?(S.rf||''):'';
+  const xs=ms.filter(m=>rf===''||(rf==='r'?m.r:!m.r));
+  const filt=hasR?`<div class="mfilt" role="group" aria-label="Filter Rückführsieb">${[['','Alle',ms.length],['n','Ohne Rückführsieb',ms.filter(m=>!m.r).length],['r','Mit Rückführsieb (R)',ms.filter(m=>m.r).length]].map(([v,l,n])=>`<button type="button" class="mf" data-rf="${v}" aria-pressed="${rf===v}">${l} <span>${n}</span></button>`).join('')}</div><p class="hint mfh">R = mit Rückführsieb: gebrochen und abgesiebt in einem Durchgang, fertiges Endprodukt ohne zweite Anlage.</p>`:'';
+  const order=[];xs.forEach(m=>{const g=mgOf(m);if(!order.includes(g))order.push(g);});
+  return filt+order.map(g=>{const gs=xs.filter(m=>mgOf(m)===g);return `<div class="mgh"><h3 class="grp">${esc(g)} <span class="count">(${gs.length})</span></h3>${MGI[g]?`<span>${esc(MGI[g])}</span>`:''}</div><div class="models">${gs.map(mcard).join('')}</div>`;}).join('');
 }
 function renderMain(){
   const m=$('#main');let h='';
@@ -866,7 +894,7 @@ function renderMain(){
     h=`<section class="step"><div class="step-h"><div><h2>Welche Maschine brauchen Sie?</h2><p class="hint">Wählen Sie Maschinentyp und Gewichtsklasse. Unsicher? Wählen Sie die nächstliegende Klasse, wir beraten Sie zur passenden Größe.</p></div></div>
     ${[['Komatsu','Bagger, Lader und Erdbewegung'],['McCloskey','Brechen, Sieben, Stapeln']].map(([b,sub])=>`<div class="sub">${b} · ${sub}</div><div class="types">${TYPES.filter(t=>(t.brand||'Komatsu')===b).map(t=>`<button type="button" class="tcard ph" data-type="${t.id}" aria-pressed="${t.id===S.type}"><span class="tw"><img src="img/type-${t.id}.jpg" alt="" width="640" height="400" loading="lazy"></span><span class="tt"><b>${t.name}</b><span>${t.desc}</span></span></button>`).join('')}</div>`).join('')}
     <div class="sub" id="modelle">Modell · ${esc(type().name)}</div>
-    <div class="models">${type().models.map(md=>`<button type="button" class="mcard" data-model="${md.code}" aria-pressed="${md.code===S.model}"><span class="mwrap"><img class="mimg" onerror="this.hidden=true" src="${imgOf(md)}" alt="${brand()} ${md.code}" loading="lazy" width="800" height="648">${md.tag?`<span class="tag">${md.tag}</span>`:''}<span class="bar"></span></span><span class="code">${md.code}</span><span class="cls">${esc(clsOf(md))}${md.p?' · '+esc(md.p):''}</span><span class="use">${esc(md.use)}</span>${md.code===S.model?'<span class="mgo" data-go="1">Weiter mit diesem Modell →</span>':''}</button>`).join('')}</div>
+    ${modelGrid()}
     ${isDump()?dumpHelp():''}
     <div class="dsrow">${dsLink(model())}</div>
     ${navRow()}</section>`;
@@ -889,7 +917,7 @@ function renderMain(){
     } else
     h=`<section class="step"><div class="step-h"><div><h2>Ausstattung</h2><p class="hint">${isMcc()?'Optionen für Ihren Einsatz. Wir stimmen jede Ausstattung mit McCloskey und Ihrem Material ab.':'Was Ihre Fahrer täglich schneller und sicherer macht. Bereits serienmäßig bei der '+esc(S.model)+':'}</p></div></div>
     <ul class="std" ${std.length?'':'hidden'}>${std.map(s=>`<li>${s}</li>`).join('')}</ul>
-    <div class="sub">Optionen</div>${optGrid(EQUIP,S.equip,'equip')}
+    ${isMcc()?mccEquip():`<div class="sub">Optionen</div>${optGrid(EQUIP,S.equip,'equip')}`}
     ${isDigger()?diggerExtra():''}
     ${navRow()}</section>`;
   } else if(S.step===2&&hasApp()){
@@ -1017,6 +1045,8 @@ document.addEventListener('click',ev=>{
   if(g&&!g.disabled){const to=+g.dataset.go;if(g.id==='edit')S.sent=false;S.step=to;render();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return;}
   const t=ev.target.closest('[data-type]');
   if(t){S.type=t.dataset.type;S.model=type().models[0].code;render();const mm=$('#modelle');if(mm&&mm.getBoundingClientRect().top>innerHeight*.55)mm.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return;}
+  const rfb=ev.target.closest('[data-rf]');
+  if(rfb){S.rf=rfb.dataset.rf;render();return;}
   const m=ev.target.closest('[data-model]');
   if(m){S.model=m.dataset.model;render();return;}
   if(ev.target.id==='openAll'||ev.target.id==='closeAll'){const o=ev.target.id==='openAll';document.querySelectorAll('details.og').forEach(d=>d.open=o);return;}
