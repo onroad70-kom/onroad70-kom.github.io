@@ -751,7 +751,7 @@ function attFac(){
   const f=fData(),fac=equipList().filter(isAtt),ser=f?f.s.filter(x=>!(FOPT.x[x[1]]&&fac.some(o=>o.x===FOPT.x[x[1]]))).map(x=>FOPT.txt[x[1]]).filter(isAttTxt):[];
   let o='';
   if(ser.length)o+=`<h3 class="grp">Serienmäßig ab Werk</h3><ul class="std">${ser.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
-  if(fac.length)o+=`<h3 class="grp">Ab Werk von Komatsu</h3><div class="xgw">${ogBody(fac)}</div>`;
+  
   return o;
 }
 /* KUHN-Zubehör, das zusätzlich angeboten wird, sofern Komatsu es nicht schon als Serie oder Werksoption führt */
@@ -870,7 +870,7 @@ function xRules(){
   q('input[data-sd]').forEach(s=>{s.checked=!eq.some(i=>i.dataset.x===s.dataset.sd&&i.checked);});
 }
 function updEquipCounts(){document.querySelectorAll('details.og').forEach(d=>{const xs=[...d.querySelectorAll('input[data-set="equip"]')],n=xs.filter(i=>i.checked).length;d.querySelector('[data-cnt]').innerHTML=(n?`<b>${n} gewählt</b> · `:'')+xs.length+(xs.length>1?' Optionen':' Option');});const s=document.getElementById('eqSel');if(s){const n=document.querySelectorAll('details.og input[data-set="equip"]:checked').length;s.innerHTML=n?`<b>${n}</b> ${OW()}${n>1?'en':''} gewählt`:`Noch keine ${OW()} gewählt`;}}
-function attachGroups(){const L=avail(ATTACH);return AGRP.map(g=>{const xs=L.filter(o=>o.g===g);return xs.length?`<h3 class="grp">${g}</h3><div class="opts">${xs.map(o=>chk(o,S.attach,'attach')).join('')}</div>`:''}).join('');}
+function attachGroups(){const L=avail(ATTACH),fac=isMcc()?[]:equipList().filter(isAtt);return AGRP.map(g=>{const xs=L.filter(o=>o.g===g),fx=g==='Löffel & Schaufeln'?fac:[];if(!xs.length&&!fx.length)return '';const gn=fx.length?'Löffel, Schaufeln &amp; Lasthaken':g;return `<h3 class="grp">${gn}</h3>${fx.length?`<div class="xgw">${ogBody(fx)}</div>`:''}${xs.length?`<div class="opts">${xs.map(o=>chk(o,S.attach,'attach')).join('')}</div>`:''}`}).join('');}
 function recBox(){const z=zus(),it=[];
   if(z.i)it.push(['Hydraulikhammer','Indeco '+z.i+(z.t?' oder Tecna '+z.t:'')]);
   if(z.a)it.push(['Siebschaufel','ALLU '+z.a]);
@@ -991,7 +991,7 @@ function renderMain(){
     h=`<section class="step"><div class="step-h"><div><h2>${isMcc()?'Verschleißteile &amp; Siebbeläge':'Anbaugeräte &amp; Zubehör'}</h2><p class="hint">${isMcc()?'Passend zu Ihrem Material: weniger Verschleiß, bessere Kornform, mehr Tonnen.':'Eine Maschine, mehr Arbeiten. Wir stimmen Größe und Aufnahme auf die '+esc(S.model)+' ab.'}</p></div></div>
     ${isMcc()?'':recBox()}
     ${isMcc()?'':attFac()}
-    ${avail(ATTACH).length?attachGroups():(isMcc()||!equipList().some(isAtt)?'<p class="hint">Für diese Anlage gibt es hier nichts zusätzlich auszuwählen. Weiter mit Service und Beschaffung.</p>':'')}${navRow()}</section>`;
+    ${(avail(ATTACH).length||(!isMcc()&&equipList().some(isAtt)))?attachGroups():(isMcc()||!equipList().some(isAtt)?'<p class="hint">Für diese Anlage gibt es hier nichts zusätzlich auszuwählen. Weiter mit Service und Beschaffung.</p>':'')}${navRow()}</section>`;
   } else if(S.step===3){
     h=`<section class="step"><div class="step-h"><div><h2>Service &amp; Beschaffung</h2><p class="hint">Alles aus einer Hand: Wartung, Ersatzteile und die Finanzierung, die zu Ihrer Liquidität passt.</p></div></div>
     ${optGrid(SERVICE,S.service,'service')}
