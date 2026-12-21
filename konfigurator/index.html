@@ -675,10 +675,17 @@ const ZUS={"PC09-1":{"i":"HP 100 FS","io":"15–20","ip":"115–120","t":"T60H",
 const CARE='Premium';
 const zus=()=>ZUS[S.model]||{};
 const DIG=['mini','mobil','raupe'];
+/* Steelwrist-Tiltrotatoren. Quelle: steelwrist.com (Produktseiten Tiltrotators, Stand 12/2026): [Modell, Maschinengewicht von, bis (t), Eigengewicht ab (kg), Kippwinkel ±°].
+   XTR = neueste Baureihe, X04/X26/X32 schließen die Lücken. Zuordnung über das höchste Einsatzgewicht des Baggers; über 33 t gibt es keinen Tiltrotator. */
+const SW=[['XTR2',0,2,80,40],['X04',2,4,120,45],['XTR7',4,7,195,45],['XTR10',6,10,315,45],['XTR13',10,13,395,0],['XTR15',12,15,460,45],['XTR20',15,20,540,45],['XTR23',19,23,608,45],['X26',18,26,695,45],['X32',25,33,895,45]];
+const SWB=['Garten- und Landschaftsbau','Tiefbau / Kanalbau','Straßenbau','Kommunal / Bauhof'];
+function swFit(){const m=(TYPES.find(t=>t.id===S.type)||{models:[]}).models.find(x=>x.code===S.model);if(!m||!m.w)return null;const n=String(m.w).match(/[\d.,]+/g);if(!n)return null;const w=parseFloat(n[n.length-1].replace(/\./g,'').replace(',','.'));if(!(w>0))return null;return SW.find(r=>w>=r[1]&&w<=r[2])||null;}
 const EICH=['Recycling / Entsorgung','Steinbruch / Kieswerk'];
 /* Anbaugeräte & Zubehör. g = Gruppe, need = nur anzeigen, wenn es für das Modell passt, dyn = Titel/Text je Modell, rec = als Empfehlung markieren. */
-const AGRP=['Abbruch & Hammer','Löffel & Schaufeln','Sieben & Wiegen','Greifen, Heben & Verdichten','Zubehör','Verschleißteile & Siebbeläge'];
+const AGRP=['Tiltrotator','Abbruch & Hammer','Löffel & Schaufeln','Sieben & Wiegen','Greifen, Heben & Verdichten','Zubehör','Verschleißteile & Siebbeläge'];
 const ATTACH=[
+ {id:'tilt',g:'Tiltrotator',t:'Steelwrist-Tiltrotator',b:'',for:DIG,need:()=>!!swFit(),rec:()=>SWB.includes(S.branch),
+  dyn:()=>{const r=swFit();return {t:'Steelwrist-Tiltrotator '+r[0],b:'Passend zur '+S.model+' (Bagger '+r[1]+'–'+r[2]+' t, Eigengewicht ab '+r[3]+' kg). Löffel 360° drehen'+(r[4]?' und ±'+r[4]+'° kippen':' und kippen')+': weniger Umsetzen, weniger Handarbeit, ein Löffel statt drei.'};}},
  {id:'hammer',g:'Abbruch & Hammer',t:'Indeco-Hydraulikhammer',b:'Passend zur Gewichtsklasse, für Beton, Fels und Asphalt.',for:[...DIG,'bl'],
   dyn:()=>{const z=zus();return z.i?{t:'Indeco-Hydraulikhammer '+z.i,b:'Passend zur '+S.model+(z.io?': Ölmenge '+z.io+' l/min, Arbeitsdruck '+z.ip+' bar':'')+'. Für Beton, Fels und Asphalt.'}:null;}},
  {id:'hammert',g:'Abbruch & Hammer',t:'Tecna-Hydraulikhammer',b:'Robuste Alternative für Abbruch und Graben in Fels.',for:[...DIG,'bl'],need:()=>!!zus().t,
@@ -875,6 +882,7 @@ function recBox(){const z=zus(),it=[];
   if(z.i)it.push(['Hydraulikhammer','Indeco '+z.i+(z.t?' oder Tecna '+z.t:'')]);
   if(z.a)it.push(['Siebschaufel','ALLU '+z.a]);
   if(S.type==='radlader')it.push(['Radladerwaage',EICH.includes(S.branch)?'eichfähig, WK 60 S oder WK 60':'WK 60 XS zum Vorladen, eichfähig als WK 60 S / WK 60']);
+  {const r=swFit();if(r)it.push(['Tiltrotator','Steelwrist '+r[0]+' (für '+r[1]+'–'+r[2]+' t)']);}
   if(isDigger())it.push(['Schnellwechsler & Tilt','jedes gängige System, Auswahl im Schritt Ausstattung']);
   return it.length?`<div class="rec"><h4>Passt zur ${esc(S.model)}</h4><dl>${it.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="note">Größe, Ölmenge und Aufnahme prüfen wir vor dem Angebot. Vorhandene Anbaugeräte nehmen wir gern in die Prüfung mit auf.</p></div>`:'';}
 const chk=(o,set,name)=>`<label class="opt"${o.full?` title="${esc(o.full)}"`:''}><input type="checkbox" id="${name}-${o.id}" data-set="${name}" value="${o.id}" ${o.x?`data-x="${esc(o.x)}"`:''} ${set.has(o.id)?'checked':''}><div><b>${esc(o.t)}${o.rec&&o.rec()?' <em class="badge">Empfohlen</em>':''}</b>${o.b?`<span>${esc(o.b)}</span>`:''}</div></label>`;
